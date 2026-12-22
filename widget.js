@@ -722,7 +722,15 @@
     "  font-size: 14.5px; padding: 10px 12px; box-shadow: 0 1px .5px rgba(11,20,26,.13);",
     "}",
     ".umeia-wa .umeia-option:hover { background: #f5f6f6; }",
-    ".umeia-wa .umeia-typing { background: #fff; color: #667781; border-radius: 8px; padding: 6px 10px; box-shadow: 0 1px .5px rgba(11,20,26,.13); }",
+    ".umeia-wa .umeia-typing {",
+    "  display: flex; align-items: center; gap: 4px; align-self: flex-start; background: #fff; border-radius: 8px;",
+    "  border-top-left-radius: 0; padding: 12px 14px; box-shadow: 0 1px .5px rgba(11,20,26,.13);",
+    "}",
+    ".umeia-dot { width: 7px; height: 7px; border-radius: 50%; background: #8696a0; animation: umeia-dot 1.2s ease-in-out infinite; }",
+    ".umeia-dot:nth-child(2) { animation-delay: .15s; }",
+    ".umeia-dot:nth-child(3) { animation-delay: .3s; }",
+    "@keyframes umeia-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }",
+    "@media (prefers-reduced-motion: reduce) { .umeia-dot { animation: none; } }",
     ".umeia-wa .umeia-inputrow { background: #f0f2f5; border-top: none; padding: 8px 12px; align-items: center; }",
     ".umeia-wa .umeia-pill { flex-direction: row; align-items: center; gap: 10px; background: #fff; border: none; border-radius: 24px; padding: 9px 14px; }",
     ".umeia-wa .umeia-pill:focus-within { border-color: transparent; }",
@@ -1563,13 +1571,35 @@
   // header instead.
   // `silent`, when true, marks this as maybeGreet's automatic "hola" rather
   // than something the visitor actually did — see suppressFocusCollapse.
+  // WhatsApp-style "escribiendo…": three bouncing dots in a bubble and the
+  // header status swapped while the bot is answering.
+  var subtitleEl = panel.querySelector(".umeia-header-subtitle");
+  function showTyping() {
+    var el = document.createElement("div");
+    el.className = "umeia-typing";
+    if (WA_THEME) {
+      el.innerHTML = '<span class="umeia-dot"></span><span class="umeia-dot"></span><span class="umeia-dot"></span>';
+      if (subtitleEl) subtitleEl.textContent = "escribiendo…";
+    } else {
+      el.textContent = "Escribiendo...";
+    }
+    messagesEl.appendChild(el);
+    scrollMessagesToBottom();
+    return {
+      remove: function () {
+        el.remove();
+        if (WA_THEME && subtitleEl) subtitleEl.textContent = SUBTITLE;
+      }
+    };
+  }
+  // Long enough for the dots to read as someone typing, not a flicker.
+  var MIN_TYPING_MS = 900;
+
   function sendToServer(text, attachmentUrl, onReply, silent) {
     setSending(true);
-    var typingEl = document.createElement("div");
-    typingEl.className = "umeia-typing";
-    typingEl.textContent = "Escribiendo...";
-    messagesEl.appendChild(typingEl);
-    scrollMessagesToBottom();
+    // While an agent owns the conversation the bot stays quiet — no dots.
+    var typingEl = humanActive ? { remove: function () {} } : showTyping();
+    var startedAt = Date.now();
 
     var url = API_BASE + "/webhook/webchat/message?tenant_id=" + encodeURIComponent(TENANT_ID);
     var body = {
@@ -1589,6 +1619,10 @@
       .then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res.json();
+      })
+      .then(function (data) {
+        var wait = WA_THEME && data.reply ? Math.max(0, startedAt + MIN_TYPING_MS - Date.now()) : 0;
+        return new Promise(function (resolve) { setTimeout(function () { resolve(data); }, wait); });
       })
       .then(function (data) {
         typingEl.remove();
