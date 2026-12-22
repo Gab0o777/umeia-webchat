@@ -386,7 +386,7 @@
     "}",
     ".umeia-header-pattern { position: absolute; inset: 0; z-index: 0; pointer-events: none; }",
     ".umeia-header-pattern svg { width: 100%; height: 100%; display: block; }",
-    ".umeia-header-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }",
+    ".umeia-header-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }",
     ".umeia-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }",
     ".umeia-header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }",
     ".umeia-avatar-wrap { position: relative; width: 36px; height: 36px; flex-shrink: 0; }",
