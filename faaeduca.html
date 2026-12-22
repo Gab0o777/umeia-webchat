@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Asistente educativo — FAA Educa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#0e2340" />
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: #e9edf3; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  noscript { display: block; padding: 40px 20px; text-align: center; color: #333; }
+</style>
+</head>
+<body>
+<noscript>Para usar el asistente educativo necesitás activar JavaScript en tu navegador.</noscript>
+
+<!--
+  FAA Educa web assistant: the whole page is the chat (data-mode="page").
+  Opened directly, or with a personal ?t= link.
+  Menu, handoff and agent replies come from umeiacore tenant "faaeduca".
+-->
+<script
+  src="./widget.js"
+  data-tenant="faaeduca"
+  data-mode="page"
+  data-title="FAA Educa"
+  data-subtitle="Asistente educativo"
+  data-greeting="¡Hola! 👋"
+  data-description="Conocé nuestros programas y resolvé tus consultas."
+  data-color="#0e2340"
+  data-bubble-icon="chat"
+  data-hide-team="true"
+  data-avatar="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%230e2340'/%3E%3Ctext x='32' y='40' font-family='Arial,sans-serif' font-size='22' font-weight='700' fill='%23fff' text-anchor='middle'%3EFAA%3C/text%3E%3C/svg%3E"
+  data-greet-bubble=""
+  data-agent-replies="true"
+  data-agent-title="Equipo FAA Educa"
+  async
+></script>
+</body>
+</html>

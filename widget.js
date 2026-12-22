@@ -55,6 +55,19 @@
  *   data-voice-cta    the card's invitation line (default:
  *                     "¿Tenés dudas? Hablá con {data-voice-name}")
  *
+ *   data-mode        "page" mounts the chat as the whole page (no launcher,
+ *                     no close button, no FAQ card) — for a standalone
+ *                     chat page like webchat.umeia.io/faaeduca.
+ *   data-avatar      image URL for the bot's avatar (default: Umeia mark)
+ *   data-hide-team   "true" hides the three team photos in the header
+ *   data-agent-replies "true" polls GET {api-base}/webhook/webchat/updates
+ *                     for messages a human agent writes from the CRM, and
+ *                     shows them in the chat (captioned data-agent-title,
+ *                     default "Equipo").
+ *
+ * Bot replies may carry `options` (the menu's current choices); they render
+ * as buttons under the last message and send their label when clicked.
+ *
  * URL query parameter (not a script attribute — this varies per visit, e.g.
  * per link shared from another channel, not per embed):
  *   ?umeia_send=TEXT  On load, opens the panel and sends TEXT to the bot as
@@ -65,6 +78,12 @@
  *                     specific flow instead of dropping the visitor on the
  *                     opening quick-replies, e.g.
  *                     https://webchat.umeia.io/adultos2000?umeia_send=Quiero%20inscribirme
+ *
+ *   ?t=TOKEN          Personal link sent from another channel (e.g. the
+ *                     WhatsApp welcome message). A new token starts a new
+ *                     conversation tied to that contact; the token is sent
+ *                     with every message and removed from the address bar.
+ *   ?utm_*            Campaign parameters, recorded on the conversation.
  *
  * JS API (for the host page): window.umeiaWidget.open(text?) opens the panel
  * and, with `text`, sends it as the visitor's message — same as ?umeia_send
@@ -115,6 +134,11 @@
   var VOICE_AGENT_ID = scriptTag.getAttribute("data-voice-agent-id");
   var VOICE_NAME = scriptTag.getAttribute("data-voice-name") || "Catalina";
   var VOICE_CTA = scriptTag.getAttribute("data-voice-cta") || "¿Tenés dudas? Hablá con " + VOICE_NAME;
+  var PAGE_MODE = scriptTag.getAttribute("data-mode") === "page";
+  var AVATAR_URL = scriptTag.getAttribute("data-avatar");
+  var HIDE_TEAM = scriptTag.getAttribute("data-hide-team") === "true";
+  var AGENT_REPLIES = scriptTag.getAttribute("data-agent-replies") === "true";
+  var AGENT_TITLE = scriptTag.getAttribute("data-agent-title") || "Equipo";
   // Pinned (not @latest) so an SDK release can't change call behavior under
   // a live site without a widget deploy. IIFE build exposes
   // window.ElevenLabsClient — no module loader needed in this plain script.
@@ -653,7 +677,25 @@
     "}",
     ".umeia-callbar-hangup:hover { filter: brightness(1.1); }",
     ".umeia-callbar-hangup svg { width: 18px; height: 18px; fill: #fff; transform: rotate(135deg); }",
-    ".umeia-call-divider { text-align: center; font-size: 11.5px; color: #a9a7b3; flex-shrink: 0; }"
+    ".umeia-call-divider { text-align: center; font-size: 11.5px; color: #a9a7b3; flex-shrink: 0; }",
+
+    // Menu choices under the last bot message (data.options).
+    ".umeia-options { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-left: 32px; flex-shrink: 0; }",
+    ".umeia-option {",
+    "  font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; cursor: pointer; max-width: 100%;",
+    "  padding: 8px 14px; border-radius: 999px; background: #fff; color: " + ACCENT_COLOR + ";",
+    "  border: 1.5px solid color-mix(in srgb, " + ACCENT_COLOR + " 35%, transparent); transition: background .15s ease, border-color .15s ease;",
+    "}",
+    ".umeia-option:hover { background: color-mix(in srgb, " + ACCENT_COLOR + " 8%, #fff); border-color: " + ACCENT_COLOR + "; }",
+
+    // data-mode="page": the chat is the page.
+    ".umeia-page .umeia-bubble-wrap, .umeia-page .umeia-close, .umeia-page .umeia-quickreplies,",
+    ".umeia-page .umeia-qr-collapsed, .umeia-page .umeia-qr-collapsed-backdrop, .umeia-page .umeia-voice-card { display: none !important; }",
+    ".umeia-page .umeia-panel {",
+    "  top: 0; bottom: 0; left: 0; right: 0; margin: 0 auto; width: 100%; max-width: 760px;",
+    "  height: 100vh; max-height: 100vh; height: 100dvh; max-height: 100dvh; border-radius: 0; animation: none !important;",
+    "}",
+    "@media (min-width: 761px) { .umeia-page .umeia-panel { box-shadow: 0 0 0 1px rgba(20,10,50,.06), 0 12px 40px rgba(20,10,50,.12); } }"
   ].join("\n");
 
   var host = document.createElement("div");
@@ -666,7 +708,7 @@
   shadow.appendChild(style);
 
   var root = document.createElement("div");
-  root.className = "umeia-root";
+  root.className = "umeia-root" + (PAGE_MODE ? " umeia-page" : "");
   shadow.appendChild(root);
 
   // "logo" (default) keeps the current Umeia-mark photo, sized to fill the
@@ -750,7 +792,7 @@
     '  <div class="umeia-header-top">' +
     '    <div class="umeia-header-left">' +
     '      <div class="umeia-avatar-wrap">' +
-    '        <img src="' + LOGO_SRC + '" alt="" />' +
+    '        <img src="' + (AVATAR_URL || LOGO_SRC) + '" alt="" />' +
     "      </div>" +
     '      <div class="umeia-header-text">' +
     '        <div class="umeia-header-name">' + TITLE + "</div>" +
@@ -758,11 +800,13 @@
     "      </div>" +
     "    </div>" +
     '    <div class="umeia-header-right">' +
-    '      <div class="umeia-team-cluster">' +
-    '        <span class="umeia-team-avatar" style="background-image:url(' + TEAM_AVATAR_1 + ')"></span>' +
-    '        <span class="umeia-team-avatar" style="background-image:url(' + TEAM_AVATAR_2 + ')"></span>' +
-    '        <span class="umeia-team-avatar" style="background-image:url(' + TEAM_AVATAR_3 + ')"></span>' +
-    "      </div>" +
+    (HIDE_TEAM
+      ? ""
+      : '      <div class="umeia-team-cluster">' +
+        '        <span class="umeia-team-avatar" style="background-image:url(' + TEAM_AVATAR_1 + ')"></span>' +
+        '        <span class="umeia-team-avatar" style="background-image:url(' + TEAM_AVATAR_2 + ')"></span>' +
+        '        <span class="umeia-team-avatar" style="background-image:url(' + TEAM_AVATAR_3 + ')"></span>' +
+        "      </div>") +
     (VOICE_AGENT_ID
       ? '      <button class="umeia-call-btn" type="button" aria-label="Hablar con ' + VOICE_NAME + '">' + PHONE_ICON + "</button>"
       : "") +
@@ -884,9 +928,39 @@
   var kebabMenu = panel.querySelector(".umeia-kebab-menu");
   var resetBtn = panel.querySelector(".umeia-reset-btn");
 
+  var LINK_KEY = STORAGE_PREFIX + "link_token";
+  var AGENT_AFTER_KEY = STORAGE_PREFIX + "agent_after";
+  var linkToken = null;
+  var campaign = null;
+  try {
+    linkToken = localStorage.getItem(LINK_KEY);
+    var pageParams = new URLSearchParams(location.search);
+    var urlToken = pageParams.get("t");
+    if (urlToken) {
+      if (urlToken !== linkToken) {
+        // A new personal link starts its own conversation.
+        [CONVERSATION_KEY, TRANSCRIPT_KEY, GREETED_KEY, AGENT_AFTER_KEY].forEach(function (k) {
+          localStorage.removeItem(k);
+        });
+        localStorage.setItem(LINK_KEY, urlToken);
+        linkToken = urlToken;
+      }
+      pageParams.delete("t");
+      var rest = pageParams.toString();
+      history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+    }
+    pageParams.forEach(function (value, key) {
+      if (key.indexOf("utm_") === 0 && value) {
+        campaign = campaign || {};
+        campaign[key] = value;
+      }
+    });
+  } catch (e) { /* storage or URL API unavailable — plain anonymous session */ }
+
   var transcript = loadTranscript();
   var conversationId = getConversationId();
   var sending = false;
+  var humanActive = false;
 
   // Collapses the FAQ card into a slim pill as the visitor scrolls the
   // conversation, so the suggestions don't keep eating vertical space once
@@ -1259,11 +1333,13 @@
 
     var row = document.createElement("div");
     row.className = "umeia-row" + (role === "user" ? " umeia-row-user" : "");
+    var isAgent = role === "agent";
+    if (isAgent) role = "bot";
 
     if (role === "bot") {
       var avatar = document.createElement("img");
       avatar.className = "umeia-row-avatar";
-      avatar.src = LOGO_SRC;
+      avatar.src = AVATAR_URL || LOGO_SRC;
       avatar.alt = "";
       row.appendChild(avatar);
     }
@@ -1279,7 +1355,7 @@
     var caption = document.createElement("div");
     caption.className = "umeia-caption";
     if (role === "bot") {
-      caption.textContent = (voice ? "🎙 " + VOICE_NAME : TITLE) + " · " + formatTime(ts || Date.now());
+      caption.textContent = (isAgent ? AGENT_TITLE : voice ? "🎙 " + VOICE_NAME : TITLE) + " · " + formatTime(ts || Date.now());
     } else if (voice) {
       caption.textContent = "🎙 " + formatTime(ts || Date.now());
     } else {
@@ -1305,6 +1381,41 @@
     transcript.forEach(function (m) {
       renderMessage(m.role, m.text, m.ts, m.voice);
     });
+    var last = transcript[transcript.length - 1];
+    if (last && last.options) renderOptions(last.options);
+  }
+
+  function renderOptions(options) {
+    var old = messagesEl.querySelector(".umeia-options");
+    if (old) old.remove();
+    if (!options || !options.length) return;
+    var wrap = document.createElement("div");
+    wrap.className = "umeia-options";
+    options.forEach(function (label) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "umeia-option";
+      btn.textContent = label;
+      btn.addEventListener("click", function () {
+        if (sending) return;
+        pushMessage("user", label);
+        sendToServer(label);
+      });
+      wrap.appendChild(btn);
+    });
+    messagesEl.appendChild(wrap);
+    scrollRowIntoView(wrap);
+  }
+
+  // Attach the reply's options to the last bot message so a reload shows them again.
+  function setOptions(options) {
+    var last = transcript[transcript.length - 1];
+    if (last && last.role !== "user") {
+      if (options && options.length) last.options = options;
+      else delete last.options;
+      saveTranscript(transcript);
+    }
+    renderOptions(options);
   }
 
   // Synthesized two-tone "ding" (no external asset — keeps this file
@@ -1338,6 +1449,7 @@
   }
 
   function pushMessage(role, text, voice) {
+    renderOptions(null);
     var ts = Date.now();
     var entry = { role: role, text: text, ts: ts };
     if (voice) entry.voice = true;
@@ -1345,7 +1457,7 @@
     saveTranscript(transcript);
     renderMessage(role, text, ts, voice);
     // No ding over a live call — the visitor is already hearing the reply.
-    if (role === "bot" && !voice) playNotificationSound();
+    if ((role === "bot" || role === "agent") && !voice) playNotificationSound();
     // Every send path (typed input, quick-reply click, demo pill click)
     // pushes a "user" message before calling sendToServer — see collapseQuickReplies.
     if (role === "user") collapseQuickReplies();
@@ -1378,6 +1490,8 @@
       message: text
     };
     if (attachmentUrl) body.attachment_url = attachmentUrl;
+    if (linkToken) body.link_token = linkToken;
+    if (campaign) body.utm = campaign;
 
     fetch(url, {
       method: "POST",
@@ -1400,6 +1514,11 @@
           } else {
             pushMessage("bot", data.reply);
           }
+        }
+        setOptions(data.options || []);
+        if (data.human_active && !humanActive) {
+          humanActive = true;
+          schedulePoll();
         }
       })
       .catch(function (err) {
@@ -1577,7 +1696,11 @@
       localStorage.removeItem(CONVERSATION_KEY);
       localStorage.removeItem(TRANSCRIPT_KEY);
       localStorage.removeItem(GREETED_KEY);
+      localStorage.removeItem(AGENT_AFTER_KEY);
+      localStorage.removeItem(LINK_KEY);
     } catch (e) { /* localStorage unavailable — in-memory reset still helps */ }
+    linkToken = null;
+    humanActive = false;
     conversationId = getConversationId();
     transcript = [];
     messagesEl.scrollTop = 0;
@@ -2072,6 +2195,48 @@
   }
 
   renderAll();
+
+  // --- Agent replies (data-agent-replies) ----------------------------------
+  // Polls for messages a human agent wrote from the CRM: every 4s while an
+  // agent owns the conversation, every 15s otherwise, only while the tab is
+  // visible and a conversation exists.
+  var pollTimer = null;
+  function schedulePoll() {
+    if (!AGENT_REPLIES) return;
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(pollUpdates, humanActive ? 4000 : 15000);
+  }
+  function pollUpdates() {
+    if (document.visibilityState !== "visible" || transcript.length === 0) {
+      schedulePoll();
+      return;
+    }
+    var after = 0;
+    try { after = Number(localStorage.getItem(AGENT_AFTER_KEY)) || 0; } catch (e) { /* storage unavailable */ }
+    var url = API_BASE + "/webhook/webchat/updates?tenant_id=" + encodeURIComponent(TENANT_ID) +
+      "&conversation_id=" + encodeURIComponent(conversationId) + "&after=" + after;
+    fetch(url)
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        humanActive = !!data.human_active;
+        (data.messages || []).forEach(function (m) {
+          pushMessage("agent", m.text);
+          after = Math.max(after, m.id);
+        });
+        try { localStorage.setItem(AGENT_AFTER_KEY, String(after)); } catch (e) { /* storage unavailable */ }
+      })
+      .catch(function () { /* offline — try again on the next tick */ })
+      .finally(schedulePoll);
+  }
+  if (AGENT_REPLIES) {
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") pollUpdates();
+    });
+    pollUpdates();
+  }
+
+  if (PAGE_MODE) openPanel();
 
   // Opens the panel and, if `text` is given, sends it as if the visitor had
   // typed it — after the same "hola" handshake a real visitor gets (see

@@ -9,6 +9,10 @@
   ],
   "rewrites": [
     {
+      "source": "/faaeduca",
+      "destination": "/faaeduca.html"
+    },
+    {
       "source": "/adultos2000",
       "destination": "/adultos2000.html"
     },
