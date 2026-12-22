@@ -58,6 +58,10 @@
  *   data-mode        "page" mounts the chat as the whole page (no launcher,
  *                     no close button, no FAQ card) — for a standalone
  *                     chat page like webchat.umeia.io/faaeduca.
+ *   data-theme       "whatsapp" gives the chat a familiar messaging-app look
+ *                     (green header, beige wallpaper, time inside bubbles,
+ *                     reply buttons under the message) — for visitors who
+ *                     arrive from a WhatsApp conversation.
  *   data-avatar      image URL for the bot's avatar (default: Umeia mark)
  *   data-hide-team   "true" hides the three team photos in the header
  *   data-agent-replies "true" polls GET {api-base}/webhook/webchat/updates
@@ -135,6 +139,7 @@
   var VOICE_NAME = scriptTag.getAttribute("data-voice-name") || "Catalina";
   var VOICE_CTA = scriptTag.getAttribute("data-voice-cta") || "¿Tenés dudas? Hablá con " + VOICE_NAME;
   var PAGE_MODE = scriptTag.getAttribute("data-mode") === "page";
+  var WA_THEME = scriptTag.getAttribute("data-theme") === "whatsapp";
   var AVATAR_URL = scriptTag.getAttribute("data-avatar");
   var HIDE_TEAM = scriptTag.getAttribute("data-hide-team") === "true";
   var AGENT_REPLIES = scriptTag.getAttribute("data-agent-replies") === "true";
@@ -679,6 +684,53 @@
     ".umeia-callbar-hangup svg { width: 18px; height: 18px; fill: #fff; transform: rotate(135deg); }",
     ".umeia-call-divider { text-align: center; font-size: 11.5px; color: #a9a7b3; flex-shrink: 0; }",
 
+    // data-theme="whatsapp" — familiar messaging-app look.
+    ".umeia-wa .umeia-header { background: #008069; padding: 10px 16px; overflow: visible; }",
+    ".umeia-wa .umeia-header-pattern, .umeia-wa .umeia-greeting { display: none; }",
+    ".umeia-wa .umeia-avatar-wrap, .umeia-wa .umeia-avatar-wrap img { width: 40px; height: 40px; }",
+    ".umeia-wa .umeia-header-name { font-size: 16px; font-weight: 600; }",
+    ".umeia-wa .umeia-header-subtitle { font-size: 13px; color: rgba(255,255,255,.82); }",
+    ".umeia-wa .umeia-header-subtitle::before { display: none; }",
+    ".umeia-wa .umeia-messages { background: #efeae2 url(\"data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23d6cfc4' stroke-width='1.2' opacity='.55'%3E%3Ccircle cx='18' cy='20' r='6'/%3E%3Cpath d='M70 14l8 8-8 8-8-8z'/%3E%3Cpath d='M100 60c6-6 14 2 8 8s-14-2-8-8z'/%3E%3Ccircle cx='40' cy='78' r='4'/%3E%3Cpath d='M14 104h14M21 97v14'/%3E%3Cpath d='M82 96l10 6-10 6z'/%3E%3Cpath d='M48 40q6-8 12 0t12 0'/%3E%3C/g%3E%3C/svg%3E\") repeat; padding: 12px 5%; gap: 6px; }",
+    ".umeia-wa .umeia-row-avatar { display: none; }",
+    ".umeia-wa .umeia-msg-col { max-width: 82%; }",
+    ".umeia-wa .umeia-msg {",
+    "  position: relative; color: #111b21; font-size: 14.5px; line-height: 1.4; border-radius: 8px;",
+    "  padding: 6px 8px 8px 9px; box-shadow: 0 1px .5px rgba(11,20,26,.13);",
+    "}",
+    ".umeia-wa .umeia-msg.umeia-bot { background: #fff; border-top-left-radius: 0; }",
+    ".umeia-wa .umeia-msg.umeia-user { background: #d9fdd3; color: #111b21; border-top-right-radius: 0; border-bottom-right-radius: 8px; }",
+    ".umeia-wa .umeia-msg.umeia-bot::before, .umeia-wa .umeia-msg.umeia-user::before {",
+    "  content: ''; position: absolute; top: 0; width: 8px; height: 13px;",
+    "}",
+    ".umeia-wa .umeia-msg.umeia-bot::before { left: -8px; background: linear-gradient(to bottom left, #fff 50%, transparent 50%); }",
+    ".umeia-wa .umeia-msg.umeia-user::before { right: -8px; background: linear-gradient(to bottom right, #d9fdd3 50%, transparent 50%); }",
+    ".umeia-wa .umeia-caption { display: none; }",
+    ".umeia-wa-meta { float: right; margin: 8px 0 -4px 12px; font-size: 11px; color: #667781; white-space: nowrap; line-height: 1; }",
+    ".umeia-wa-ticks { color: #53bdeb; margin-left: 3px; letter-spacing: -3px; }",
+    ".umeia-wa-author { display: block; font-size: 12.5px; font-weight: 600; color: #1f7aec; margin-bottom: 2px; }",
+    ".umeia-msg a { color: #027eb5; text-decoration: underline; word-break: break-all; }",
+    ".umeia-msg.umeia-user a { color: inherit; }",
+    ".umeia-wa .umeia-msg.umeia-user a { color: #027eb5; }",
+    ".umeia-wa .umeia-date-divider {",
+    "  align-self: center; background: #fff; color: #54656f; font-size: 12.5px; padding: 5px 12px;",
+    "  border-radius: 8px; box-shadow: 0 1px .5px rgba(11,20,26,.13); margin-bottom: 6px;",
+    "}",
+    ".umeia-wa .umeia-options { padding-left: 0; align-items: stretch; gap: 3px; width: min(82%, 380px); margin-top: -3px; }",
+    ".umeia-wa .umeia-option {",
+    "  background: #fff; border: none; border-radius: 8px; color: #027eb5; text-align: center; font-weight: 500;",
+    "  font-size: 14.5px; padding: 10px 12px; box-shadow: 0 1px .5px rgba(11,20,26,.13);",
+    "}",
+    ".umeia-wa .umeia-option:hover { background: #f5f6f6; }",
+    ".umeia-wa .umeia-typing { background: #fff; color: #667781; border-radius: 8px; padding: 6px 10px; box-shadow: 0 1px .5px rgba(11,20,26,.13); }",
+    ".umeia-wa .umeia-inputrow { background: #f0f2f5; border-top: none; padding: 8px 12px; align-items: center; }",
+    ".umeia-wa .umeia-pill { flex-direction: row; align-items: center; gap: 10px; background: #fff; border: none; border-radius: 24px; padding: 9px 14px; }",
+    ".umeia-wa .umeia-pill:focus-within { border-color: transparent; }",
+    ".umeia-wa .umeia-pill-icons { order: -1; margin-top: 0; gap: 10px; }",
+    ".umeia-wa .umeia-icon-btn { color: #54656f; }",
+    ".umeia-wa .umeia-send { background: #00a884; width: 44px; height: 44px; }",
+    ".umeia-wa .umeia-footer { background: #f0f2f5; }",
+
     // Menu choices under the last bot message (data.options).
     ".umeia-options { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-left: 32px; flex-shrink: 0; }",
     ".umeia-option {",
@@ -708,7 +760,7 @@
   shadow.appendChild(style);
 
   var root = document.createElement("div");
-  root.className = "umeia-root" + (PAGE_MODE ? " umeia-page" : "");
+  root.className = "umeia-root" + (PAGE_MODE ? " umeia-page" : "") + (WA_THEME ? " umeia-wa" : "");
   shadow.appendChild(root);
 
   // "logo" (default) keeps the current Umeia-mark photo, sized to fill the
@@ -1349,7 +1401,25 @@
 
     var bubbleEl = document.createElement("div");
     bubbleEl.className = "umeia-msg umeia-" + role;
-    bubbleEl.textContent = text;
+    if (WA_THEME && isAgent) {
+      var author = document.createElement("span");
+      author.className = "umeia-wa-author";
+      author.textContent = AGENT_TITLE;
+      bubbleEl.appendChild(author);
+    }
+    appendLinkified(bubbleEl, text);
+    if (WA_THEME) {
+      var meta = document.createElement("span");
+      meta.className = "umeia-wa-meta";
+      meta.textContent = formatTime(ts || Date.now());
+      if (role === "user") {
+        var ticks = document.createElement("span");
+        ticks.className = "umeia-wa-ticks";
+        ticks.textContent = "✓✓";
+        meta.appendChild(ticks);
+      }
+      bubbleEl.appendChild(meta);
+    }
     col.appendChild(bubbleEl);
 
     var caption = document.createElement("div");
@@ -1367,6 +1437,24 @@
     messagesEl.appendChild(row);
     scrollRowIntoView(row);
     return row;
+  }
+
+  // Text with http(s) links turned into anchors — built from text nodes, never HTML.
+  var URL_RE = /https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)]/g;
+  function appendLinkified(el, text) {
+    var last = 0;
+    String(text).replace(URL_RE, function (url, index) {
+      if (index > last) el.appendChild(document.createTextNode(text.slice(last, index)));
+      var a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = url;
+      el.appendChild(a);
+      last = index + url.length;
+      return url;
+    });
+    if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
   }
 
   function renderAll() {
