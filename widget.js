@@ -570,16 +570,33 @@
     // Emoji popover — anchored above the icon row since the input sits at
     // the bottom of the panel.
     ".umeia-emoji-picker {",
-    "  position: absolute; bottom: 100%; left: -6px; margin-bottom: 8px; width: 216px;",
+    "  position: absolute; bottom: 100%; left: -6px; margin-bottom: 8px; width: 300px; height: 320px;",
     "  background: #fff; border-radius: 14px; box-shadow: 0 8px 26px rgba(20,10,50,0.22);",
-    "  padding: 8px; display: none; grid-template-columns: repeat(6, 1fr); gap: 2px; max-height: 168px; overflow-y: auto; z-index: 5;",
+    "  display: none; flex-direction: column; overflow: hidden; z-index: 5;",
     "}",
-    ".umeia-emoji-picker.umeia-open { display: grid; }",
-    ".umeia-emoji-picker button {",
-    "  background: transparent; border: none; cursor: pointer; font-size: 19px; line-height: 1;",
+    ".umeia-emoji-picker.umeia-open { display: flex; }",
+    ".umeia-emoji-tabs { display: flex; justify-content: space-between; padding: 6px 6px 0; border-bottom: 1px solid #efedf5; flex-shrink: 0; }",
+    ".umeia-emoji-tabs button {",
+    "  background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer;",
+    "  font-size: 17px; line-height: 1; padding: 4px 2px 7px; flex: 1; filter: grayscale(1); opacity: 0.6;",
+    "}",
+    ".umeia-emoji-tabs button.umeia-active { filter: none; opacity: 1; border-bottom-color: " + ACCENT_COLOR + "; }",
+    ".umeia-emoji-picker input.umeia-emoji-search {",
+    "  margin: 8px 10px 4px; padding: 7px 12px; border: none; border-radius: 8px; background: #f0f2f5;",
+    "  font: inherit; font-size: 14px; outline: none; flex-shrink: 0; width: auto;",
+    "}",
+    "@media (max-width: 480px) {",
+    "  .umeia-emoji-picker input.umeia-emoji-search { font-size: 16px; }",
+    "}",
+    ".umeia-emoji-scroll { flex: 1; overflow-y: auto; padding: 0 8px 8px; overscroll-behavior: contain; }",
+    ".umeia-emoji-section-title { font-size: 12px; color: #667781; padding: 10px 4px 4px; }",
+    ".umeia-emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); }",
+    ".umeia-emoji-grid button {",
+    "  background: transparent; border: none; cursor: pointer; font-size: 24px; line-height: 1;",
     "  padding: 5px 0; border-radius: 8px;",
     "}",
-    ".umeia-emoji-picker button:hover { background: #f4f2fa; }",
+    ".umeia-emoji-grid button:hover { background: #f0f2f5; }",
+    ".umeia-emoji-empty { font-size: 13px; color: #667781; padding: 20px 4px; text-align: center; }",
     ".umeia-attach-chip {",
     "  display: none; align-items: center; gap: 6px; font-size: 12px; color: #6c6a76;",
     "  background: #f4f2fa; border-radius: 999px; padding: 4px 8px 4px 10px; margin-top: 4px; max-width: 100%;",
@@ -735,6 +752,11 @@
     ".umeia-wa .umeia-pill { flex-direction: row; align-items: center; gap: 10px; background: #fff; border: none; border-radius: 24px; padding: 9px 14px; }",
     ".umeia-wa .umeia-pill:focus-within { border-color: transparent; }",
     ".umeia-wa .umeia-pill-icons { order: -1; margin-top: 0; gap: 10px; }",
+    // Emoji panel spans the chat's width above the input bar, as in WhatsApp.
+    ".umeia-wa .umeia-inputrow { position: relative; }",
+    ".umeia-wa .umeia-pill-icons { position: static; }",
+    ".umeia-wa .umeia-emoji-picker { left: 0; right: 0; width: auto; margin-bottom: 0; border-radius: 0; box-shadow: 0 -1px 3px rgba(11,20,26,0.12); }",
+    ".umeia-wa .umeia-emoji-tabs button.umeia-active { border-bottom-color: #00a884; }",
     ".umeia-wa .umeia-icon-btn { color: #54656f; }",
     ".umeia-wa .umeia-send { background: #00a884; width: 44px; height: 44px; }",
     ".umeia-wa .umeia-footer { background: #f0f2f5; }",
@@ -832,16 +854,49 @@
     }).join("");
   }
 
-  var EMOJI_LIST = [
-    "😀", "😂", "🙂", "😍", "😅", "😊", "🤔", "😢",
-    "👍", "🙏", "👋", "🙌", "💪", "🤝", "🎉", "🔥",
-    "❤️", "✅", "❌", "⭐", "💡", "📅", "💬", "📎"
+  // Full emoji set (Unicode ≤ 14, so older phones don't show empty boxes),
+  // in WhatsApp's category order. Space-separated: emojis are multi-codepoint.
+  var EMOJI_GROUPS = {
+    smileys: "😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 🫠 😉 😊 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐️ 😑 😶 🫥 😶‍🌫️ 😏 😒 🙄 😬 😮‍💨 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 😵‍💫 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽️ 👾 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊 💌 💘 💝 💖 💗 💓 💞 💕 💟 ❣️ 💔 ❤️‍🔥 ❤️‍🩹 ❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💋 💯 💢 💥 💫 💦 💨 🕳️ 💬 👁️‍🗨️ 🗨️ 🗯️ 💭 💤 👋 🤚 🖐️ ✋️ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈️ 👉️ 👆️ 🖕 👇️ ☝️ 🫵 👍️ 👎️ ✊️ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂️ 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦 👶 🧒 👦 👧 🧑 👱 👨 🧔 🧔‍♂️ 🧔‍♀️ 👨‍🦰 👨‍🦱 👨‍🦳 👨‍🦲 👩 👩‍🦰 🧑‍🦰 👩‍🦱 🧑‍🦱 👩‍🦳 🧑‍🦳 👩‍🦲 🧑‍🦲 👱‍♀️ 👱‍♂️ 🧓 👴 👵 🙍 🙍‍♂️ 🙍‍♀️ 🙎 🙎‍♂️ 🙎‍♀️ 🙅 🙅‍♂️ 🙅‍♀️ 🙆 🙆‍♂️ 🙆‍♀️ 💁 💁‍♂️ 💁‍♀️ 🙋 🙋‍♂️ 🙋‍♀️ 🧏 🧏‍♂️ 🧏‍♀️ 🙇 🙇‍♂️ 🙇‍♀️ 🤦 🤦‍♂️ 🤦‍♀️ 🤷 🤷‍♂️ 🤷‍♀️ 🧑‍⚕️ 👨‍⚕️ 👩‍⚕️ 🧑‍🎓 👨‍🎓 👩‍🎓 🧑‍🏫 👨‍🏫 👩‍🏫 🧑‍⚖️ 👨‍⚖️ 👩‍⚖️ 🧑‍🌾 👨‍🌾 👩‍🌾 🧑‍🍳 👨‍🍳 👩‍🍳 🧑‍🔧 👨‍🔧 👩‍🔧 🧑‍🏭 👨‍🏭 👩‍🏭 🧑‍💼 👨‍💼 👩‍💼 🧑‍🔬 👨‍🔬 👩‍🔬 🧑‍💻 👨‍💻 👩‍💻 🧑‍🎤 👨‍🎤 👩‍🎤 🧑‍🎨 👨‍🎨 👩‍🎨 🧑‍✈️ 👨‍✈️ 👩‍✈️ 🧑‍🚀 👨‍🚀 👩‍🚀 🧑‍🚒 👨‍🚒 👩‍🚒 👮 👮‍♂️ 👮‍♀️ 🕵️ 🕵️‍♂️ 🕵️‍♀️ 💂 💂‍♂️ 💂‍♀️ 🥷 👷 👷‍♂️ 👷‍♀️ 🫅 🤴 👸 👳 👳‍♂️ 👳‍♀️ 👲 🧕 🤵 🤵‍♂️ 🤵‍♀️ 👰 👰‍♂️ 👰‍♀️ 🤰 🫃 🫄 🤱 👩‍🍼 👨‍🍼 🧑‍🍼 👼 🎅 🤶 🧑‍🎄 🦸 🦸‍♂️ 🦸‍♀️ 🦹 🦹‍♂️ 🦹‍♀️ 🧙 🧙‍♂️ 🧙‍♀️ 🧚 🧚‍♂️ 🧚‍♀️ 🧛 🧛‍♂️ 🧛‍♀️ 🧜 🧜‍♂️ 🧜‍♀️ 🧝 🧝‍♂️ 🧝‍♀️ 🧞 🧞‍♂️ 🧞‍♀️ 🧟 🧟‍♂️ 🧟‍♀️ 🧌 💆 💆‍♂️ 💆‍♀️ 💇 💇‍♂️ 💇‍♀️ 🚶 🚶‍♂️ 🚶‍♀️ 🧍 🧍‍♂️ 🧍‍♀️ 🧎 🧎‍♂️ 🧎‍♀️ 🧑‍🦯 👨‍🦯 👩‍🦯 🧑‍🦼 👨‍🦼 👩‍🦼 🧑‍🦽 👨‍🦽 👩‍🦽 🏃 🏃‍♂️ 🏃‍♀️ 💃 🕺 🕴️ 👯 👯‍♂️ 👯‍♀️ 🧖 🧖‍♂️ 🧖‍♀️ 🧗 🧗‍♂️ 🧗‍♀️ 🤺 🏇 ⛷️ 🏂️ 🏌️ 🏌️‍♂️ 🏌️‍♀️ 🏄️ 🏄‍♂️ 🏄‍♀️ 🚣 🚣‍♂️ 🚣‍♀️ 🏊️ 🏊‍♂️ 🏊‍♀️ ⛹️ ⛹️‍♂️ ⛹️‍♀️ 🏋️ 🏋️‍♂️ 🏋️‍♀️ 🚴 🚴‍♂️ 🚴‍♀️ 🚵 🚵‍♂️ 🚵‍♀️ 🤸 🤸‍♂️ 🤸‍♀️ 🤼 🤼‍♂️ 🤼‍♀️ 🤽 🤽‍♂️ 🤽‍♀️ 🤾 🤾‍♂️ 🤾‍♀️ 🤹 🤹‍♂️ 🤹‍♀️ 🧘 🧘‍♂️ 🧘‍♀️ 🛀 🛌 🧑‍🤝‍🧑 👭 👫 👬 💏 👩‍❤️‍💋‍👨 👨‍❤️‍💋‍👨 👩‍❤️‍💋‍👩 💑 👩‍❤️‍👨 👨‍❤️‍👨 👩‍❤️‍👩 👨‍👩‍👦 👨‍👩‍👧 👨‍👩‍👧‍👦 👨‍👩‍👦‍👦 👨‍👩‍👧‍👧 👨‍👨‍👦 👨‍👨‍👧 👨‍👨‍👧‍👦 👨‍👨‍👦‍👦 👨‍👨‍👧‍👧 👩‍👩‍👦 👩‍👩‍👧 👩‍👩‍👧‍👦 👩‍👩‍👦‍👦 👩‍👩‍👧‍👧 👨‍👦 👨‍👦‍👦 👨‍👧 👨‍👧‍👦 👨‍👧‍👧 👩‍👦 👩‍👦‍👦 👩‍👧 👩‍👧‍👦 👩‍👧‍👧 🗣️ 👤 👥 🫂 👪️ 👣",
+    animals: "🐵 🐒 🦍 🦧 🐶 🐕️ 🦮 🐕‍🦺 🐩 🐺 🦊 🦝 🐱 🐈️ 🐈‍⬛ 🦁 🐯 🐅 🐆 🐴 🐎 🦄 🦓 🦌 🦬 🐮 🐂 🐃 🐄 🐷 🐖 🐗 🐽 🐏 🐑 🐐 🐪 🐫 🦙 🦒 🐘 🦣 🦏 🦛 🐭 🐁 🐀 🐹 🐰 🐇 🐿️ 🦫 🦔 🦇 🐻 🐻‍❄️ 🐨 🐼 🦥 🦦 🦨 🦘 🦡 🐾 🦃 🐔 🐓 🐣 🐤 🐥 🐦️ 🐧 🕊️ 🦅 🦆 🦢 🦉 🦤 🪶 🦩 🦚 🦜 🐸 🐊 🐢 🦎 🐍 🐲 🐉 🦕 🦖 🐳 🐋 🐬 🦭 🐟️ 🐠 🐡 🦈 🐙 🐚 🪸 🐌 🦋 🐛 🐜 🐝 🪲 🐞 🦗 🪳 🕷️ 🕸️ 🦂 🦟 🪰 🪱 🦠 💐 🌸 💮 🪷 🏵️ 🌹 🥀 🌺 🌻 🌼 🌷 🌱 🪴 🌲 🌳 🌴 🌵 🌾 🌿 ☘️ 🍀 🍁 🍂 🍃 🪹 🪺 🍄",
+    food: "🍇 🍈 🍉 🍊 🍋 🍌 🍍 🥭 🍎 🍏 🍐 🍑 🍒 🍓 🫐 🥝 🍅 🫒 🥥 🥑 🍆 🥔 🥕 🌽 🌶️ 🫑 🥒 🥬 🥦 🧄 🧅 🥜 🫘 🌰 🍞 🥐 🥖 🫓 🥨 🥯 🥞 🧇 🧀 🍖 🍗 🥩 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🌯 🫔 🥙 🧆 🥚 🍳 🥘 🍲 🫕 🥣 🥗 🍿 🧈 🧂 🥫 🍱 🍘 🍙 🍚 🍛 🍜 🍝 🍠 🍢 🍣 🍤 🍥 🥮 🍡 🥟 🥠 🥡 🦀 🦞 🦐 🦑 🦪 🍦 🍧 🍨 🍩 🍪 🎂 🍰 🧁 🥧 🍫 🍬 🍭 🍮 🍯 🍼 🥛 ☕️ 🫖 🍵 🍶 🍾 🍷 🍸️ 🍹 🍺 🍻 🥂 🥃 🫗 🥤 🧋 🧃 🧉 🧊 🥢 🍽️ 🍴 🥄 🔪 🫙 🏺",
+    activity: "🎃 🎄 🎆 🎇 🧨 ✨️ 🎈 🎉 🎊 🎋 🎍 🎎 🎏 🎐 🎑 🧧 🎀 🎁 🎗️ 🎟️ 🎫 🎖️ 🏆️ 🏅 🥇 🥈 🥉 ⚽️ ⚾️ 🥎 🏀 🏐 🏈 🏉 🎾 🥏 🎳 🏏 🏑 🏒 🥍 🏓 🏸 🥊 🥋 🥅 ⛳️ ⛸️ 🎣 🤿 🎽 🎿 🛷 🥌 🎯 🪀 🪁 🔫 🎱 🔮 🪄 🎮️ 🕹️ 🎰 🎲 🧩 🧸 🪅 🪩 🪆 ♠️ ♥️ ♦️ ♣️ ♟️ 🃏 🀄️ 🎴 🎭️ 🖼️ 🎨 🧵 🪡 🧶 🪢",
+    travel: "🌍️ 🌎️ 🌏️ 🌐 🗺️ 🗾 🧭 🏔️ ⛰️ 🌋 🗻 🏕️ 🏖️ 🏜️ 🏝️ 🏞️ 🏟️ 🏛️ 🏗️ 🧱 🪨 🪵 🛖 🏘️ 🏚️ 🏠️ 🏡 🏢 🏣 🏤 🏥 🏦 🏨 🏩 🏪 🏫 🏬 🏭️ 🏯 🏰 💒 🗼 🗽 ⛪️ 🕌 🛕 🕍 ⛩️ 🕋 ⛲️ ⛺️ 🌁 🌃 🏙️ 🌄 🌅 🌆 🌇 🌉 ♨️ 🎠 🛝 🎡 🎢 💈 🎪 🚂 🚃 🚄 🚅 🚆 🚇️ 🚈 🚉 🚊 🚝 🚞 🚋 🚌 🚍️ 🚎 🚐 🚑️ 🚒 🚓 🚔️ 🚕 🚖 🚗 🚘️ 🚙 🛻 🚚 🚛 🚜 🏎️ 🏍️ 🛵 🦽 🦼 🛺 🚲️ 🛴 🛹 🛼 🚏 🛣️ 🛤️ 🛢️ ⛽️ 🛞 🚨 🚥 🚦 🛑 🚧 ⚓️ 🛟 ⛵️ 🛶 🚤 🛳️ ⛴️ 🛥️ 🚢 ✈️ 🛩️ 🛫 🛬 🪂 💺 🚁 🚟 🚠 🚡 🛰️ 🚀 🛸 🛎️ 🧳 ⌛️ ⏳️ ⌚️ ⏰️ ⏱️ ⏲️ 🕰️ 🕛️ 🕧️ 🕐️ 🕜️ 🕑️ 🕝️ 🕒️ 🕞️ 🕓️ 🕟️ 🕔️ 🕠️ 🕕️ 🕡️ 🕖️ 🕢️ 🕗️ 🕣️ 🕘️ 🕤️ 🕙️ 🕥️ 🕚️ 🕦️ 🌑 🌒 🌓 🌔 🌕️ 🌖 🌗 🌘 🌙 🌚 🌛 🌜️ 🌡️ ☀️ 🌝 🌞 🪐 ⭐️ 🌟 🌠 🌌 ☁️ ⛅️ ⛈️ 🌤️ 🌥️ 🌦️ 🌧️ 🌨️ 🌩️ 🌪️ 🌫️ 🌬️ 🌀 🌈 🌂 ☂️ ☔️ ⛱️ ⚡️ ❄️ ☃️ ⛄️ ☄️ 🔥 💧 🌊",
+    objects: "👓️ 🕶️ 🥽 🥼 🦺 👔 👕 👖 🧣 🧤 🧥 🧦 👗 👘 🥻 🩱 🩲 🩳 👙 👚 👛 👜 👝 🛍️ 🎒 🩴 👞 👟 🥾 🥿 👠 👡 🩰 👢 👑 👒 🎩 🎓️ 🧢 🪖 ⛑️ 📿 💄 💍 💎 🔇 🔈️ 🔉 🔊 📢 📣 📯 🔔 🔕 🎼 🎵 🎶 🎙️ 🎚️ 🎛️ 🎤 🎧️ 📻️ 🎷 🪗 🎸 🎹 🎺 🎻 🪕 🥁 🪘 📱 📲 ☎️ 📞 📟️ 📠 🔋 🪫 🔌 💻️ 🖥️ 🖨️ ⌨️ 🖱️ 🖲️ 💽 💾 💿️ 📀 🧮 🎥 🎞️ 📽️ 🎬️ 📺️ 📷️ 📸 📹️ 📼 🔍️ 🔎 🕯️ 💡 🔦 🏮 🪔 📔 📕 📖 📗 📘 📙 📚️ 📓 📒 📃 📜 📄 📰 🗞️ 📑 🔖 🏷️ 💰️ 🪙 💴 💵 💶 💷 💸 💳️ 🧾 💹 ✉️ 📧 📨 📩 📤️ 📥️ 📦️ 📫️ 📪️ 📬️ 📭️ 📮 🗳️ ✏️ ✒️ 🖋️ 🖊️ 🖌️ 🖍️ 📝 💼 📁 📂 🗂️ 📅 📆 🗒️ 🗓️ 📇 📈 📉 📊 📋️ 📌 📍 📎 🖇️ 📏 📐 ✂️ 🗃️ 🗄️ 🗑️ 🔒️ 🔓️ 🔏 🔐 🔑 🗝️ 🔨 🪓 ⛏️ ⚒️ 🛠️ 🗡️ ⚔️ 💣️ 🪃 🏹 🛡️ 🪚 🔧 🪛 🔩 ⚙️ 🗜️ ⚖️ 🦯 🔗 ⛓️ 🪝 🧰 🧲 🪜 ⚗️ 🧪 🧫 🧬 🔬 🔭 📡 💉 🩸 💊 🩹 🩼 🩺 🩻 🚪 🛗 🪞 🪟 🛏️ 🛋️ 🪑 🚽 🪠 🚿 🛁 🪤 🪒 🧴 🧷 🧹 🧺 🧻 🪣 🧼 🫧 🪥 🧽 🧯 🛒 🚬 ⚰️ 🪦 ⚱️ 🧿 🪬 🗿 🪧 🪪",
+    symbols: "🏧 🚮 🚰 ♿️ 🚹️ 🚺️ 🚻 🚼️ 🚾 🛂 🛃 🛄 🛅 ⚠️ 🚸 ⛔️ 🚫 🚳 🚭️ 🚯 🚱 🚷 📵 🔞 ☢️ ☣️ ⬆️ ↗️ ➡️ ↘️ ⬇️ ↙️ ⬅️ ↖️ ↕️ ↔️ ↩️ ↪️ ⤴️ ⤵️ 🔃 🔄 🔙 🔚 🔛 🔜 🔝 🛐 ⚛️ 🕉️ ✡️ ☸️ ☯️ ✝️ ☦️ ☪️ ☮️ 🕎 🔯 ♈️ ♉️ ♊️ ♋️ ♌️ ♍️ ♎️ ♏️ ♐️ ♑️ ♒️ ♓️ ⛎️ 🔀 🔁 🔂 ▶️ ⏩️ ⏭️ ⏯️ ◀️ ⏪️ ⏮️ 🔼 ⏫️ 🔽 ⏬️ ⏸️ ⏹️ ⏺️ ⏏️ 🎦 🔅 🔆 📶 📳 📴 ♀️ ♂️ ⚧️ ✖️ ➕️ ➖️ ➗️ 🟰 ♾️ ‼️ ⁉️ ❓️ ❔️ ❕️ ❗️ 〰️ 💱 💲 ⚕️ ♻️ ⚜️ 🔱 📛 🔰 ⭕️ ✅️ ☑️ ✔️ ❌️ ❎️ ➰️ ➿️ 〽️ ✳️ ✴️ ❇️ ©️ ®️ ™️ #️⃣ *️⃣ 0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟 🔠 🔡 🔢 🔣 🔤 🅰️ 🆎 🅱️ 🆑 🆒 🆓 ℹ️ 🆔 Ⓜ️ 🆕 🆖 🅾️ 🆗 🅿️ 🆘 🆙 🆚 🈁 🈂️ 🈷️ 🈶 🈯️ 🉐 🈹 🈚️ 🈲 🉑 🈸 🈴 🈳 ㊗️ ㊙️ 🈺 🈵 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫️ ⚪️ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬛️ ⬜️ ◼️ ◻️ ◾️ ◽️ ▪️ ▫️ 🔶 🔷 🔸 🔹 🔺 🔻 💠 🔘 🔳 🔲",
+    flags: "🏁 🚩 🎌 🏴 🏳️ 🏳️‍🌈 🏳️‍⚧️ 🏴‍☠️ 🇦🇨 🇦🇩 🇦🇪 🇦🇫 🇦🇬 🇦🇮 🇦🇱 🇦🇲 🇦🇴 🇦🇶 🇦🇷 🇦🇸 🇦🇹 🇦🇺 🇦🇼 🇦🇽 🇦🇿 🇧🇦 🇧🇧 🇧🇩 🇧🇪 🇧🇫 🇧🇬 🇧🇭 🇧🇮 🇧🇯 🇧🇱 🇧🇲 🇧🇳 🇧🇴 🇧🇶 🇧🇷 🇧🇸 🇧🇹 🇧🇻 🇧🇼 🇧🇾 🇧🇿 🇨🇦 🇨🇨 🇨🇩 🇨🇫 🇨🇬 🇨🇭 🇨🇮 🇨🇰 🇨🇱 🇨🇲 🇨🇳 🇨🇴 🇨🇵 🇨🇷 🇨🇺 🇨🇻 🇨🇼 🇨🇽 🇨🇾 🇨🇿 🇩🇪 🇩🇬 🇩🇯 🇩🇰 🇩🇲 🇩🇴 🇩🇿 🇪🇦 🇪🇨 🇪🇪 🇪🇬 🇪🇭 🇪🇷 🇪🇸 🇪🇹 🇪🇺 🇫🇮 🇫🇯 🇫🇰 🇫🇲 🇫🇴 🇫🇷 🇬🇦 🇬🇧 🇬🇩 🇬🇪 🇬🇫 🇬🇬 🇬🇭 🇬🇮 🇬🇱 🇬🇲 🇬🇳 🇬🇵 🇬🇶 🇬🇷 🇬🇸 🇬🇹 🇬🇺 🇬🇼 🇬🇾 🇭🇰 🇭🇲 🇭🇳 🇭🇷 🇭🇹 🇭🇺 🇮🇨 🇮🇩 🇮🇪 🇮🇱 🇮🇲 🇮🇳 🇮🇴 🇮🇶 🇮🇷 🇮🇸 🇮🇹 🇯🇪 🇯🇲 🇯🇴 🇯🇵 🇰🇪 🇰🇬 🇰🇭 🇰🇮 🇰🇲 🇰🇳 🇰🇵 🇰🇷 🇰🇼 🇰🇾 🇰🇿 🇱🇦 🇱🇧 🇱🇨 🇱🇮 🇱🇰 🇱🇷 🇱🇸 🇱🇹 🇱🇺 🇱🇻 🇱🇾 🇲🇦 🇲🇨 🇲🇩 🇲🇪 🇲🇫 🇲🇬 🇲🇭 🇲🇰 🇲🇱 🇲🇲 🇲🇳 🇲🇴 🇲🇵 🇲🇶 🇲🇷 🇲🇸 🇲🇹 🇲🇺 🇲🇻 🇲🇼 🇲🇽 🇲🇾 🇲🇿 🇳🇦 🇳🇨 🇳🇪 🇳🇫 🇳🇬 🇳🇮 🇳🇱 🇳🇴 🇳🇵 🇳🇷 🇳🇺 🇳🇿 🇴🇲 🇵🇦 🇵🇪 🇵🇫 🇵🇬 🇵🇭 🇵🇰 🇵🇱 🇵🇲 🇵🇳 🇵🇷 🇵🇸 🇵🇹 🇵🇼 🇵🇾 🇶🇦 🇷🇪 🇷🇴 🇷🇸 🇷🇺 🇷🇼 🇸🇦 🇸🇧 🇸🇨 🇸🇩 🇸🇪 🇸🇬 🇸🇭 🇸🇮 🇸🇯 🇸🇰 🇸🇱 🇸🇲 🇸🇳 🇸🇴 🇸🇷 🇸🇸 🇸🇹 🇸🇻 🇸🇽 🇸🇾 🇸🇿 🇹🇦 🇹🇨 🇹🇩 🇹🇫 🇹🇬 🇹🇭 🇹🇯 🇹🇰 🇹🇱 🇹🇲 🇹🇳 🇹🇴 🇹🇷 🇹🇹 🇹🇻 🇹🇼 🇹🇿 🇺🇦 🇺🇬 🇺🇲 🇺🇳 🇺🇸 🇺🇾 🇺🇿 🇻🇦 🇻🇨 🇻🇪 🇻🇬 🇻🇮 🇻🇳 🇻🇺 🇼🇫 🇼🇸 🇽🇰 🇾🇪 🇾🇹 🇿🇦 🇿🇲 🇿🇼 🏴󠁧󠁢󠁥󠁮󠁧󠁿 🏴󠁧󠁢󠁳󠁣󠁴󠁿 🏴󠁧󠁢󠁷󠁬󠁳󠁿"
+  };
+  var EMOJI_TABS = [
+    { id: "recent", icon: "🕘", label: "Recientes" },
+    { id: "smileys", icon: "😀", label: "Emoticonos y personas" },
+    { id: "animals", icon: "🐻", label: "Animales y naturaleza" },
+    { id: "food", icon: "🍔", label: "Comida y bebida" },
+    { id: "activity", icon: "⚽", label: "Actividades" },
+    { id: "travel", icon: "🚗", label: "Viajes y lugares" },
+    { id: "objects", icon: "💡", label: "Objetos" },
+    { id: "symbols", icon: "🔣", label: "Símbolos" },
+    { id: "flags", icon: "🏳️", label: "Banderas" }
   ];
+  var EMOJI_RECENT_KEY = "umeia_emoji_recent";
+  // Spanish names for search, next to widget.js; fetched on first search.
+  var EMOJI_INDEX_URL = (scriptTag.src || "").replace(/[^/]*$/, "") + "emoji-es.json";
 
-  function emojiPickerHtml() {
-    return EMOJI_LIST.map(function (e) {
+  function emojiButtons(list) {
+    return list.map(function (e) {
       return '<button type="button" data-emoji="' + e + '">' + e + "</button>";
     }).join("");
+  }
+
+  function emojiPickerHtml() {
+    return (
+      '<div class="umeia-emoji-tabs">' +
+      EMOJI_TABS.map(function (t) {
+        return '<button type="button" data-emoji-tab="' + t.id + '" title="' + t.label + '" aria-label="' + t.label + '">' + t.icon + "</button>";
+      }).join("") +
+      "</div>" +
+      '<input type="text" class="umeia-emoji-search" placeholder="Buscar emoji" aria-label="Buscar emoji" />' +
+      '<div class="umeia-emoji-scroll"></div>'
+    );
   }
 
   var panel = document.createElement("div");
@@ -1778,14 +1833,116 @@
     syncMobileViewportHeight();
   });
 
+  var emojiScroll = emojiPicker.querySelector(".umeia-emoji-scroll");
+  var emojiSearch = emojiPicker.querySelector(".umeia-emoji-search");
+  var emojiIndex = null;
+
+  function recentEmojis() {
+    try {
+      var list = JSON.parse(localStorage.getItem(EMOJI_RECENT_KEY) || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function rememberEmoji(emoji) {
+    var list = recentEmojis().filter(function (e) { return e !== emoji; });
+    list.unshift(emoji);
+    try {
+      localStorage.setItem(EMOJI_RECENT_KEY, JSON.stringify(list.slice(0, 32)));
+    } catch (e) { /* storage unavailable */ }
+  }
+
+  function renderEmojiSections() {
+    emojiScroll.innerHTML = EMOJI_TABS.map(function (t) {
+      var list = t.id === "recent" ? recentEmojis() : EMOJI_GROUPS[t.id].split(" ");
+      if (!list.length) return "";
+      return (
+        '<div class="umeia-emoji-section" data-emoji-section="' + t.id + '">' +
+        '<div class="umeia-emoji-section-title">' + t.label + "</div>" +
+        '<div class="umeia-emoji-grid">' + emojiButtons(list) + "</div></div>"
+      );
+    }).join("");
+    emojiScroll.scrollTop = 0;
+    markEmojiTab();
+  }
+
+  function markEmojiTab() {
+    var sections = emojiScroll.querySelectorAll("[data-emoji-section]");
+    var current = sections.length ? sections[0].getAttribute("data-emoji-section") : null;
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].offsetTop - emojiScroll.offsetTop <= emojiScroll.scrollTop + 8) {
+        current = sections[i].getAttribute("data-emoji-section");
+      }
+    }
+    var tabs = emojiPicker.querySelectorAll("[data-emoji-tab]");
+    for (var j = 0; j < tabs.length; j++) {
+      tabs[j].classList.toggle("umeia-active", tabs[j].getAttribute("data-emoji-tab") === current);
+    }
+  }
+
+  function normalizeSearch(text) {
+    return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function renderEmojiSearch(query) {
+    var q = normalizeSearch(query.trim());
+    if (!q) {
+      renderEmojiSections();
+      return;
+    }
+    if (!emojiIndex) {
+      emojiScroll.innerHTML = '<div class="umeia-emoji-empty">Buscando…</div>';
+      fetch(EMOJI_INDEX_URL)
+        .then(function (r) { return r.json(); })
+        .then(function (rows) {
+          emojiIndex = rows.map(function (row) { return [row[0], normalizeSearch(row[1])]; });
+          if (emojiSearch.value.trim()) renderEmojiSearch(emojiSearch.value);
+        })
+        .catch(function () {
+          emojiScroll.innerHTML = '<div class="umeia-emoji-empty">No se pudo cargar la búsqueda.</div>';
+        });
+      return;
+    }
+    var words = q.split(/\s+/);
+    var found = emojiIndex.filter(function (row) {
+      return words.every(function (w) { return row[1].indexOf(w) !== -1; });
+    }).map(function (row) { return row[0]; });
+    emojiScroll.innerHTML = found.length
+      ? '<div class="umeia-emoji-grid">' + emojiButtons(found.slice(0, 160)) + "</div>"
+      : '<div class="umeia-emoji-empty">No se encontraron emojis</div>';
+  }
+
   emojiBtn.addEventListener("click", function (e) {
     e.stopPropagation();
+    var opening = !emojiPicker.classList.contains("umeia-open");
     emojiPicker.classList.toggle("umeia-open");
+    if (opening) {
+      emojiSearch.value = "";
+      renderEmojiSections();
+    }
+  });
+  emojiScroll.addEventListener("scroll", markEmojiTab);
+  emojiSearch.addEventListener("input", function () {
+    renderEmojiSearch(emojiSearch.value);
   });
   emojiPicker.addEventListener("click", function (e) {
+    var tab = e.target.closest("button[data-emoji-tab]");
+    if (tab) {
+      if (emojiSearch.value) {
+        emojiSearch.value = "";
+        renderEmojiSections();
+      }
+      var section = emojiScroll.querySelector('[data-emoji-section="' + tab.getAttribute("data-emoji-tab") + '"]');
+      if (section) emojiScroll.scrollTop = section.offsetTop - emojiScroll.offsetTop;
+      markEmojiTab();
+      return;
+    }
     var btn = e.target.closest("button[data-emoji]");
     if (!btn) return;
     var emoji = btn.getAttribute("data-emoji");
+    rememberEmoji(emoji);
     var start = inputEl.selectionStart != null ? inputEl.selectionStart : inputEl.value.length;
     var end = inputEl.selectionEnd != null ? inputEl.selectionEnd : inputEl.value.length;
     inputEl.value = inputEl.value.slice(0, start) + emoji + inputEl.value.slice(end);
