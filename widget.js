@@ -1731,16 +1731,79 @@
   // that URL becomes `attachment_url` on the next /message call, the same
   // context key the collect_files menu nodes already read for WhatsApp
   // attachments (core/webhook/webchat.py + core/menu/navigator.py).
+  // The server rejects bodies over ~1 MB, so photos are shrunk first, like
+  // WhatsApp does: longest side ≤ 1600px, JPEG, lower quality until it fits.
+  var UPLOAD_TARGET_BYTES = 900 * 1024;
+  var UPLOAD_MAX_BYTES = 1000 * 1024;
+  var COMPRESSIBLE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
+
+  function loadImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("decode")); };
+      img.src = url;
+    });
+  }
+
+  function compressImage(file) {
+    if (file.size <= UPLOAD_TARGET_BYTES || COMPRESSIBLE_TYPES.indexOf(file.type) === -1) {
+      return Promise.resolve(file);
+    }
+    return loadImage(file).then(function (img) {
+      var maxSide = 1600;
+      var attempt = 0;
+      function encode(quality) {
+        var scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff"; // transparent PNGs would turn black as JPEG
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return new Promise(function (resolve) {
+          canvas.toBlob(resolve, "image/jpeg", quality);
+        }).then(function (blob) {
+          attempt += 1;
+          if (blob && (blob.size <= UPLOAD_TARGET_BYTES || attempt >= 6)) {
+            var name = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+            return new File([blob], name, { type: "image/jpeg" });
+          }
+          if (quality > 0.5) return encode(quality - 0.15);
+          maxSide = Math.round(maxSide * 0.75);
+          return encode(0.8);
+        });
+      }
+      return encode(0.82);
+    }).catch(function () {
+      return file; // can't decode here (e.g. HEIC outside Safari): send as is
+    });
+  }
+
   function uploadAttachment(file) {
     var url = API_BASE + "/webhook/webchat/upload";
-    var form = new FormData();
-    form.append("tenant_id", TENANT_ID);
-    form.append("conversation_id", conversationId);
-    form.append("file", file);
-    return fetch(url, { method: "POST", body: form }).then(function (res) {
+    return compressImage(file).then(function (prepared) {
+      if (prepared.size > UPLOAD_MAX_BYTES) {
+        // Rejected by the server's proxy without CORS headers, so say it here.
+        var tooBig = new Error("too large");
+        tooBig.userMessage = "El archivo es muy pesado. Probá con uno más liviano (hasta 1 MB).";
+        throw tooBig;
+      }
+      var form = new FormData();
+      form.append("tenant_id", TENANT_ID);
+      form.append("conversation_id", conversationId);
+      form.append("file", prepared);
+      return fetch(url, { method: "POST", body: form });
+    }).then(function (res) {
       if (!res.ok) {
         return res.json().catch(function () { return {}; }).then(function (body) {
-          throw new Error(body.detail || "HTTP " + res.status);
+          var err = new Error(body.detail || "HTTP " + res.status);
+          err.userMessage = res.status === 413
+            ? "El archivo es muy pesado. Probá con uno más liviano (hasta 1 MB)."
+            : body.detail;
+          throw err;
         });
       }
       return res.json();
@@ -1771,7 +1834,7 @@
       })
       .catch(function (err) {
         console.error("[umeia-widget] attachment upload failed:", err);
-        renderMessage("error", "No pudimos subir el archivo. Probá de nuevo o seguí sin adjuntarlo.");
+        renderMessage("error", (err && err.userMessage) || "No pudimos subir el archivo. Probá de nuevo o seguí sin adjuntarlo.");
         setSending(false);
         inputEl.focus();
       });
