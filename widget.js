@@ -64,6 +64,7 @@
  *                     arrive from a WhatsApp conversation.
  *   data-avatar      image URL for the bot's avatar (default: Umeia mark)
  *   data-message-avatar  "true" shows the avatar beside bot messages (whatsapp theme)
+ *   data-greeting-image  image URL shown on top of the bot's first message
  *   data-hide-team   "true" hides the three team photos in the header
  *   data-agent-replies "true" polls GET {api-base}/webhook/webchat/updates
  *                     for messages a human agent writes from the CRM, and
@@ -142,6 +143,7 @@
   var PAGE_MODE = scriptTag.getAttribute("data-mode") === "page";
   var WA_THEME = scriptTag.getAttribute("data-theme") === "whatsapp";
   var AVATAR_URL = scriptTag.getAttribute("data-avatar");
+  var GREETING_IMAGE = scriptTag.getAttribute("data-greeting-image");
   var MESSAGE_AVATAR = WA_THEME && scriptTag.getAttribute("data-message-avatar") === "true";
   var HIDE_TEAM = scriptTag.getAttribute("data-hide-team") === "true";
   var AGENT_REPLIES = scriptTag.getAttribute("data-agent-replies") === "true";
@@ -718,6 +720,8 @@
     ".umeia-wa-avatars .umeia-row-agent .umeia-row-avatar, .umeia-wa-avatars .umeia-row-bot + .umeia-row-bot .umeia-row-avatar { visibility: hidden; }",
     ".umeia-wa.umeia-wa-avatars .umeia-options { margin-left: 44px; width: min(calc(82% - 44px), 380px); }",
     ".umeia-wa.umeia-wa-avatars .umeia-typing { margin-left: 44px; }",
+    ".umeia-msg.umeia-msg-has-image { width: 320px; max-width: 100%; box-sizing: border-box; padding-top: 3px; }",
+    ".umeia-msg-image { display: block; width: calc(100% + 6px); margin: 0 -3px 6px -6px; border-radius: 6px; aspect-ratio: 800 / 599; object-fit: cover; background: #eef3f8; }",
     ".umeia-wa .umeia-msg-col { max-width: 82%; }",
     ".umeia-wa .umeia-msg {",
     "  position: relative; color: #111b21; font-size: 14.5px; line-height: 1.4; border-radius: 8px;",
@@ -1477,6 +1481,16 @@
       author.className = "umeia-wa-author";
       author.textContent = AGENT_TITLE;
       bubbleEl.appendChild(author);
+    }
+    // Only the conversation's first bot message carries the greeting image.
+    if (GREETING_IMAGE && role === "bot" && !isAgent && !messagesEl.querySelector(".umeia-row-bot")) {
+      var greetImg = document.createElement("img");
+      greetImg.className = "umeia-msg-image";
+      greetImg.src = GREETING_IMAGE;
+      greetImg.alt = "";
+      greetImg.addEventListener("load", scrollMessagesToBottom);
+      bubbleEl.classList.add("umeia-msg-has-image");
+      bubbleEl.appendChild(greetImg);
     }
     appendLinkified(bubbleEl, text);
     if (WA_THEME) {
