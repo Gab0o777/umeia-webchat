@@ -89,6 +89,8 @@
  *                     WhatsApp welcome message). A new token starts a new
  *                     conversation tied to that contact; the token is sent
  *                     with every message and removed from the address bar.
+ *                     Also opens the chat on load, so an embedded widget
+ *                     picks up the conversation right away.
  *   ?utm_*            Campaign parameters, recorded on the conversation.
  *
  * JS API (for the host page): window.umeiaWidget.open(text?) opens the panel
@@ -782,6 +784,9 @@
     "}",
     ".umeia-option:hover { background: color-mix(in srgb, " + ACCENT_COLOR + " 8%, #fff); border-color: " + ACCENT_COLOR + "; }",
 
+    // The whatsapp theme answers with the menu's own buttons, not the FAQ card.
+    ".umeia-wa .umeia-quickreplies, .umeia-wa .umeia-qr-collapsed, .umeia-wa .umeia-qr-collapsed-backdrop { display: none !important; }",
+
     // data-mode="page": the chat is the page.
     ".umeia-page .umeia-bubble-wrap, .umeia-page .umeia-close, .umeia-page .umeia-quickreplies,",
     ".umeia-page .umeia-qr-collapsed, .umeia-page .umeia-qr-collapsed-backdrop, .umeia-page .umeia-voice-card { display: none !important; }",
@@ -1058,12 +1063,14 @@
   var LINK_KEY = STORAGE_PREFIX + "link_token";
   var AGENT_AFTER_KEY = STORAGE_PREFIX + "agent_after";
   var linkToken = null;
+  var openedFromLink = false;
   var campaign = null;
   try {
     linkToken = localStorage.getItem(LINK_KEY);
     var pageParams = new URLSearchParams(location.search);
     var urlToken = pageParams.get("t");
     if (urlToken) {
+      openedFromLink = true;
       if (urlToken !== linkToken) {
         // A new personal link starts its own conversation.
         [CONVERSATION_KEY, TRANSCRIPT_KEY, GREETED_KEY, AGENT_AFTER_KEY].forEach(function (k) {
@@ -2600,7 +2607,7 @@
     pollUpdates();
   }
 
-  if (PAGE_MODE) openPanel();
+  if (PAGE_MODE || openedFromLink) openPanel();
 
   // Opens the panel and, if `text` is given, sends it as if the visitor had
   // typed it — after the same "hola" handshake a real visitor gets (see
